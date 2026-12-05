@@ -15,6 +15,13 @@ source /ctx/lib-verify.sh
 # qt6-qtbase-private-abi provide is identical across same-version rebuilds.
 dnf5 versionlock add 'qt6-*' 'plasma-*'
 
+# Security errata Fedora has pushed since the base image was built. The base's
+# own repo excludes and versionlocks still apply. kernel* is excluded here
+# because the base ships kmods and an initramfs built for its exact kernel, and
+# not every base locks it (aurora-dx does not). No severity filter: ~23% of F45
+# security updates carry no severity in Bodhi and would be skipped.
+dnf5 -y upgrade --security --exclude='kernel*'
+
 ##################
 ### Repositories
 ##################
