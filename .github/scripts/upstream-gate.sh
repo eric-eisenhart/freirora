@@ -158,6 +158,26 @@ if [[ -n "${PKGS_NEWEST_EPOCH:-}" && -n "${prev_epoch_pkg:-}" ]] \
     emit true "tracked package ${PKGS_NEWEST_NAME:-?} built $(date -u -d "@${PKGS_NEWEST_EPOCH}" +%Y-%m-%dT%H:%M:%SZ), newer than our ${prev_created}" "${base_digest}"
 fi
 
+# Fedora security updates pushed to stable since we last built; build.sh
+# applies them. Bodhi rather than repo metadata, because it has the push time:
+# a package's buildtime predates its push by days. Kernel-only updates are
+# skipped (build.sh excludes kernel*). Pushes count only once SEC_LAG_HOURS
+# old, so mirrors carry them by the time we build. A Bodhi failure gives no
+# signal rather than forcing a build.
+# shortcut: not filtered to packages in the image, so most days any push
+# (php, mysql, ...) triggers one build; filter on an rpm list if that's too many.
+fedora="$(jq -r '.Labels["org.opencontainers.image.version"] // "" | split(".")[0]' <<<"${upstream}" 2>/dev/null)"
+if [[ "${fedora}" =~ ^[0-9]+$ && -n "${prev_epoch_pkg:-}" ]]; then
+    since="$(date -u -d "@${prev_epoch_pkg}" +%Y-%m-%dT%H:%M:%S)"
+    before="$(date -u -d "-${SEC_LAG_HOURS:-2} hours" +%Y-%m-%dT%H:%M:%S)"
+    sec="$(curl -fsS --max-time 30 -H 'Accept: application/json' \
+        "https://bodhi.fedoraproject.org/updates/?releases=F${fedora}&type=security&status=stable&pushed_since=${since}&pushed_before=${before}&rows_per_page=100" |
+        jq -r '[.updates[] | select(any(.builds[].nvr; startswith("kernel") | not)) | .title] | first // empty' 2>/dev/null)" || sec=""
+    if [[ -n "${sec}" ]]; then
+        emit true "Fedora ${fedora} security update ${sec} pushed after our ${prev_created}" "${base_digest}"
+    fi
+fi
+
 if ((age_hours >= MAX_AGE_HOURS)); then
     emit true "published image is ${age_hours}h old (max ${MAX_AGE_HOURS}h)" "${base_digest}"
 fi
