@@ -179,6 +179,11 @@ PACKAGES=(
     # hard-pin an exact chezmoi version and hold it back from updates)
     chezmoi
     keychain # 3.0.4-4+ gates /etc/profile.d/keychain.sh on ~/.keychainrc (rhbz#2529776)
+    # OpenPGP incl. post-quantum (RFC 9980); gpg 2.4 has none
+    sequoia-chameleon-gnupg
+    sequoia-policy-config
+    sequoia-sq
+    sequoia-sqv
 
     # /etc under version control
     etckeeper
