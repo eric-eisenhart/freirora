@@ -120,6 +120,19 @@ repo_gpgcheck=1
 gpgkey=https://pkg.claude-desktop-debian.dev/KEY.gpg
 EOF
 
+# https://keybase.io/docs/the_app/install_linux
+# The package's %post writes its own keybase.repo (plain-http baseurl) unless
+# /etc/default/keybase already exists; an empty one is the documented opt-out.
+tee /etc/yum.repos.d/keybase.repo <<'EOF'
+[keybase]
+name=Keybase
+baseurl=https://prerelease.keybase.io/rpm/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://keybase.io/docs/server_security/code_signing_key.asc
+EOF
+touch /etc/default/keybase
+
 # https://support.1password.com/install-linux/#fedora-or-red-hat-enterprise-linux
 rpm --import https://downloads.1password.com/linux/keys/1password.asc
 echo -e "[1password]\nname=1Password Stable Channel\nbaseurl=https://downloads.1password.com/linux/rpm/stable/\$basearch\nenabled=1\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=\"https://downloads.1password.com/linux/keys/1password.asc\"" >/etc/yum.repos.d/1password.repo
@@ -151,6 +164,9 @@ PACKAGES_NOTERRA=(
     # LLM
     claude-code
     claude-desktop-unofficial
+
+    # Keybase client, KBFS and GUI (prerelease.keybase.io)
+    keybase
 
     # Discover, for KDE Store add-on updates only (discover-kns-update.timer).
     # No flatpak/rpm-ostree/packagekit backends: Bazaar, bootc and Puppet own
@@ -345,6 +361,14 @@ if [ -n "${usrlocal_target}" ]; then
     rm -rf /usr/local
     ln -s "${usrlocal_target}" /usr/local
 fi
+
+# keybase's %post queues its repo-fixing cron script with `at`; the job and
+# the script would rewrite the image's keybase.repo to plain http on hosts.
+rm -f /etc/cron.daily/keybase /var/spool/at/a*
+# The /keybase redirector mount needs both; %post sets them up but ignores its
+# own failures.
+test -u /usr/bin/keybase-redirector
+test -d /keybase
 
 ##############
 ### Services
