@@ -249,7 +249,6 @@ PACKAGES=(
     podman-compose
     podman-tui
     podlet
-    kontainer
 
     # Handy tools
     age
@@ -301,10 +300,11 @@ PACKAGES=(
 )
 
 # Installed the same way but not verified: Fedora's shfmt and tealdeer are
-# missing from F45.
+# missing from F45; terra's kontainer lags base Qt bumps (needs Qt private API).
 PACKAGES_OPTIONAL=(
     shfmt
     tealdeer
+    kontainer
 )
 
 # 1Password's %post does a bare `mkdir /usr/local`, which fails on ostree
